@@ -1,0 +1,237 @@
+@page "/metrics"
+@attribute [Authorize]
+@inject HttpClient Http
+@inject ILocalStorageService LocalStorage
+@inject NavigationManager Navigation
+
+<div class="page-header">
+    <h1><i class="fas fa-chart-line me-2"></i>System Metrics</h1>
+    <p>Detailed system performance metrics and historical data</p>
+</div>
+
+@if (latestMetrics != null)
+{
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title"><i class="fas fa-server me-2"></i>System Information</h6>
+                    <div class="row">
+                        <div class="col-6">
+                            <small class="text-muted">Hostname</small>
+                            <p class="mb-1 fw-bold">@(string.IsNullOrEmpty(latestMetrics.Hostname) ? "Unknown" : latestMetrics.Hostname)</p>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">IP Address</small>
+                            <p class="mb-1 fw-bold">@(string.IsNullOrEmpty(latestMetrics.IpAddress) ? "Unknown" : latestMetrics.IpAddress)</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title"><i class="fas fa-clock me-2"></i>System Status</h6>
+                    <div class="row">
+                        <div class="col-6">
+                            <small class="text-muted">Last Updated</small>
+                            <p class="mb-1 fw-bold">@FormatDateTime(latestMetrics.Timestamp)</p>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Uptime</small>
+                            <p class="mb-1 fw-bold">@FormatUptime(latestMetrics.SystemBootTime)</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (isLoading)
+{
+    <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <p class="mt-3">Loading metrics data...</p>
+    </div>
+}
+else
+{
+    <div class="row g-4">
+        <div class="col-12">
+            <div class="chart-container">
+                <h5 class="chart-title">CPU Usage Over Time</h5>
+                <div class="text-center py-4">
+                    <i class="fas fa-chart-area text-muted" style="font-size: 3rem;"></i>
+                    <p class="text-muted mt-3">Chart component will be implemented here</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-12">
+            <div class="table-container">
+                <h5 class="mb-3">Recent Metrics History</h5>
+                @if (metrics?.Any() == true)
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>CPU %</th>
+                                    <th>Memory %</th>
+                                    <th>Disk %</th>
+                                    <th>Network Sent</th>
+                                    <th>Network Recv</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var metric in metrics.Take(20))
+                                {
+                                    <tr>
+                                        <td>@FormatDateTime(metric.Timestamp)</td>
+                                        <td>
+                                            <span class="badge @(metric.CpuUsagePercent > 80 ? "bg-danger" : metric.CpuUsagePercent > 60 ? "bg-warning" : "bg-success")">
+                                                @metric.CpuUsagePercent.ToString("F1")%
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge @(metric.MemoryUsagePercent > 85 ? "bg-danger" : metric.MemoryUsagePercent > 70 ? "bg-warning" : "bg-success")">
+                                                @metric.MemoryUsagePercent.ToString("F1")%
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge @(metric.DiskUsagePercent > 90 ? "bg-danger" : metric.DiskUsagePercent > 80 ? "bg-warning" : "bg-success")">
+                                                @metric.DiskUsagePercent.ToString("F1")%
+                                            </span>
+                                        </td>
+                                        <td>@FormatBytes(metric.NetworkBytesSent)</td>
+                                        <td>@FormatBytes(metric.NetworkBytesRecv)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="fas fa-info-circle text-muted" style="font-size: 3rem;"></i>
+                        <p class="text-muted mt-3">No metrics data available yet</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private bool isLoading = true;
+    private List<SystemMetric>? metrics;
+    private SystemMetric? latestMetrics;
+    
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadMetrics();
+        
+        // Set up periodic refresh every 30 seconds
+        var timer = new System.Threading.Timer(async _ => await LoadMetrics(), null, TimeSpan.Zero, TimeSpan.FromSeconds(30));
+    }
+    
+    private async Task LoadMetrics()
+    {
+        try
+        {
+            var token = await LocalStorage.GetItemAsync<string>("authToken");
+            if (!string.IsNullOrEmpty(token))
+            {
+                Http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                
+                var response = await Http.GetAsync("api/metrics?limit=100");
+                if (response.IsSuccessStatusCode)
+                {
+                    metrics = await response.Content.ReadFromJsonAsync<List<SystemMetric>>();
+                    latestMetrics = metrics?.FirstOrDefault();
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error loading metrics: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+    
+    private string FormatDateTime(DateTime dateTime)
+    {
+        var now = DateTime.UtcNow;
+        var diff = now - dateTime;
+        
+        if (diff.TotalMinutes < 1)
+            return "Just now";
+        if (diff.TotalMinutes < 60)
+            return $"{(int)diff.TotalMinutes}m ago";
+        if (diff.TotalHours < 24)
+            return $"{(int)diff.TotalHours}h ago";
+        
+        return dateTime.ToString("MMM dd, HH:mm");
+    }
+    
+    private string FormatBytes(long bytes)
+    {
+        string[] sizes = { "B", "KB", "MB", "GB" };
+        int order = 0;
+        double size = bytes;
+        
+        while (size >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            size /= 1024;
+        }
+        
+        return $"{size:0.##} {sizes[order]}";
+    }
+    
+    private string FormatUptime(DateTime bootTime)
+    {
+        var uptime = DateTime.UtcNow - bootTime;
+        if (uptime.TotalDays >= 1)
+            return $"{(int)uptime.TotalDays}d {uptime.Hours}h {uptime.Minutes}m";
+        if (uptime.TotalHours >= 1)
+            return $"{uptime.Hours}h {uptime.Minutes}m";
+        
+        return $"{uptime.Minutes}m {uptime.Seconds}s";
+    }
+    
+    public class SystemMetric
+    {
+        public int Id { get; set; }
+        public DateTime Timestamp { get; set; }
+        public double CpuUsagePercent { get; set; }
+        public int CpuCount { get; set; }
+        public double? CpuFrequencyMhz { get; set; }
+        public double MemoryTotalGb { get; set; }
+        public double MemoryAvailableGb { get; set; }
+        public double MemoryUsedGb { get; set; }
+        public double MemoryUsagePercent { get; set; }
+        public double DiskTotalGb { get; set; }
+        public double DiskUsedGb { get; set; }
+        public double DiskFreeGb { get; set; }
+        public double DiskUsagePercent { get; set; }
+        public long NetworkBytesSent { get; set; }
+        public long NetworkBytesRecv { get; set; }
+        public long NetworkPacketsSent { get; set; }
+        public long NetworkPacketsRecv { get; set; }
+        public DateTime SystemBootTime { get; set; }
+        public string? Hostname { get; set; }
+        public string? IpAddress { get; set; }
+    }
+}
+

@@ -1,0 +1,81 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: netscope-postgres
+    environment:
+      POSTGRES_DB: netscope
+      POSTGRES_USER: netscope
+      POSTGRES_PASSWORD: netscope123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - netscope-network
+    restart: unless-stopped
+
+  # ASP.NET Core Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: netscope-backend
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=http://+:80
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=netscope;Username=netscope;Password=netscope123
+    volumes:
+      - /tmp:/tmp  # Share tmp directory for scan triggers
+    ports:
+      - "5000:80"
+    depends_on:
+      - postgres
+    networks:
+      - netscope-network
+    restart: unless-stopped
+
+  # Python Collector Agent
+  collector:
+    build:
+      context: ./collector
+      dockerfile: Dockerfile
+    container_name: netscope-collector
+    environment:
+      - API_URL=http://localhost:5000/api
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /:/host:ro  # Mount entire host filesystem for better metrics
+      - /tmp:/tmp  # Share tmp directory for scan triggers
+    depends_on:
+      - backend
+    network_mode: host  # Use host network for better network scanning
+    restart: unless-stopped
+    privileged: true  # Required for system metrics collection
+    security_opt:
+      - seccomp:unconfined  # Allow access to host system calls
+
+  # Blazor WebAssembly Frontend (served by Nginx)
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: netscope-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    networks:
+      - netscope-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  netscope-network:
+    driver: bridge

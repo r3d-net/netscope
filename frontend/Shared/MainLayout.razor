@@ -1,0 +1,90 @@
+@inherits LayoutComponentBase
+@inject NavigationManager Navigation
+@inject ILocalStorageService LocalStorage
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<div class="dashboard-container">
+    <div class="row g-0">
+        <!-- Sidebar -->
+        <div class="col-md-3 col-lg-2">
+            <div class="sidebar p-3">
+                <div class="text-center mb-4">
+                    <h4 class="text-white mb-0">
+                        <i class="fas fa-network-wired me-2"></i>
+                        NetScope
+                    </h4>
+                    <small class="text-muted">Monitoring Dashboard</small>
+                </div>
+                
+                <nav class="nav flex-column">
+                    <a class="nav-link @(IsActivePage("dashboard"))" href="dashboard">
+                        <i class="fas fa-tachometer-alt"></i>
+                        Dashboard
+                    </a>
+                    <a class="nav-link @(IsActivePage("metrics"))" href="metrics">
+                        <i class="fas fa-chart-line"></i>
+                        System Metrics
+                    </a>
+                    <a class="nav-link @(IsActivePage("network"))" href="network">
+                        <i class="fas fa-network-wired"></i>
+                        Network Devices
+                    </a>
+                    <a class="nav-link @(IsActivePage("network-metrics"))" href="network-metrics">
+                        <i class="fas fa-chart-network"></i>
+                        Network Metrics
+                    </a>
+                    <a class="nav-link @(IsActivePage("alerts"))" href="alerts">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Alerts
+                    </a>
+                    <a class="nav-link @(IsActivePage("settings"))" href="settings">
+                        <i class="fas fa-cog"></i>
+                        Settings
+                    </a>
+                </nav>
+                
+                <div class="mt-auto pt-4">
+                    <div class="text-center">
+                        <small class="text-muted">Logged in as</small>
+                        <div class="text-white">@currentUser</div>
+                        <button class="btn btn-outline-light btn-sm mt-2" @onclick="Logout">
+                            <i class="fas fa-sign-out-alt me-1"></i>
+                            Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="col-md-9 col-lg-10">
+            <div class="main-content">
+                @Body
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string? currentUser;
+    
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        currentUser = authState.User.Identity?.Name;
+    }
+    
+    private string IsActivePage(string page)
+    {
+        var currentUri = Navigation.Uri;
+        if (currentUri.Contains(page))
+            return "active";
+        return "";
+    }
+    
+    private async Task Logout()
+    {
+        await LocalStorage.RemoveItemAsync("authToken");
+        Navigation.NavigateTo("/login");
+    }
+}
