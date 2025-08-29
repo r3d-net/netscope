@@ -219,7 +219,7 @@ To contribute to the changelog:
 
 ## Links
 
-- [GitHub Repository](https://github.com/your-username/netscope)
-- [Documentation](https://github.com/your-username/netscope/wiki)
-- [Issues](https://github.com/your-username/netscope/issues)
-- [Releases](https://github.com/your-username/netscope/releases)
+- [GitHub Repository](https://github.com/r3d-net/netscope)
+- [Documentation](https://github.com/r3d-net/netscope/wiki)
+- [Issues](https://github.com/r3d-net/netscope/issues)
+- [Releases](https://github.com/r3d-net/netscope/releases)

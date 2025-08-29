@@ -30,7 +30,7 @@ When requesting features:
 1. **Fork the repository**
 2. **Clone your fork**
    ```bash
-   git clone https://github.com/your-username/netscope.git
+   git clone https://github.com/r3d-net/netscope.git
    cd netscope
    ```
 3. **Add upstream remote**

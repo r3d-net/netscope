@@ -43,7 +43,7 @@ NetScope/
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/your-username/netscope.git
+   git clone https://github.com/r3d-net/netscope.git
    cd netscope
    ```
 
@@ -343,11 +343,11 @@ docker-compose up -d
 
 ```bash
 # Clone your fork
-git clone https://github.com/your-username/netscope.git
+git clone https://github.com/r3d-net/netscope.git
 cd netscope
 
 # Add upstream remote
-git remote add upstream https://github.com/original-owner/netscope.git
+git remote add upstream https://github.com/r3d-net/netscope.git
 
 # Create development branch
 git checkout -b development
@@ -369,9 +369,9 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 📞 Support
 
-- **Issues**: [GitHub Issues](https://github.com/your-username/netscope/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/your-username/netscope/discussions)
-- **Documentation**: [Wiki](https://github.com/your-username/netscope/wiki)
+- **Issues**: [GitHub Issues](https://github.com/r3d-net/netscope/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/r3d-net/netscope/discussions)
+- **Documentation**: [Wiki](https://github.com/r3d-net/netscope/wiki)
 
 ## 🔄 Version History
 
